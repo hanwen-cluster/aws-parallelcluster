@@ -12,6 +12,8 @@ CHANGELOG
 
 **CHANGES**
 - Remove support for Python 3.9 in the `pcluster` CLI, which is in end of life.
+- The proxy environment template (`cloudformation/proxy/proxy.yaml`) requires `SSHCidr` instead of allowing SSH from
+  anywhere by default, and can exclude its public subnet from VPC Block Public Access (`ExcludeFromBlockPublicAccess`).
 
 **BUG FIXES**
 - Fix `update-cluster` failing with an unhandled exception when changing a shared storage `MountDir` with running nodes.

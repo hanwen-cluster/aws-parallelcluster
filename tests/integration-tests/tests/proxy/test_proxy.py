@@ -10,6 +10,7 @@
 # This file is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, express or implied.
 # See the License for the specific language governing permissions and limitations under the License.
 import logging
+import urllib.request
 
 import boto3
 import pytest
@@ -20,6 +21,12 @@ from remote_command_executor import RemoteCommandExecutor
 from utils import generate_stack_name
 
 from tests.common.schedulers_common import SlurmCommands
+
+
+def _runner_public_ip():
+    """Public IPv4 address this test runner reaches the internet from."""
+    with urllib.request.urlopen("https://checkip.amazonaws.com", timeout=10) as response:
+        return response.read().decode().strip()
 
 
 @pytest.fixture(scope="class")
@@ -60,10 +67,10 @@ def proxy_stack_factory(region, request, cfn_stacks_factory, az_id):
                 stack_parameters = [
                     {"ParameterKey": "Keypair", "ParameterValue": request.config.getoption("key_name")},
                     {"ParameterKey": "VpcCidr", "ParameterValue": "10.0.0.0/16"},
-                    {
-                        "ParameterKey": "SSHCidr",
-                        "ParameterValue": "10.0.0.0/0",
-                    },  # Need for Jenkins to SSH with the Proxy as a Bastion
+                    # SSH through the proxy as a bastion only from this test runner.
+                    {"ParameterKey": "SSHCidr", "ParameterValue": f"{_runner_public_ip()}/32"},
+                    # The proxy needs the internet also in accounts with VPC Block Public Access.
+                    {"ParameterKey": "ExcludeFromBlockPublicAccess", "ParameterValue": "true"},
                     {
                         "ParameterKey": "EnableBuildImageProxy",
                         "ParameterValue": "true" if enable_build_image_proxy else "false",
