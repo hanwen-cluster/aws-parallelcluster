@@ -263,6 +263,16 @@ def retrieve_latest_ami(
         images = []
         for page in page_iterator:
             images.extend(page["Images"])
+        pinned_to_cookbook = any(f["Name"] == "tag:build:parallelcluster:cookbook_ref" for f in additional_filters)
+        if ami_type == "pcluster" and not pinned_to_cookbook:
+            # AMIs built with build overrides (e.g. the dependency pipeline's AMIs with dependencies from its test
+            # bucket) are not the branch's AMIs; build_second_stage skips them too. A search pinned to a cookbook ref
+            # keeps them: that is how the dependency pipeline's tests find the AMIs it built.
+            images = [
+                image
+                for image in images
+                if not any(tag["Key"] == "build:parallelcluster:build_overrides" for tag in image.get("Tags", []))
+            ]
         image = _select_latest_image(images)
         image_id = image["ImageId"]
         image_name = image["Name"]
